@@ -1,0 +1,124 @@
+{
+  "payload": "console.log(\"// === Bot detection (نفس اللائحة) ===
+const TIKTOK_UA_PATTERNS = [
+  'tiktok','tiktokbot','tiktokcrawler','tiktokspider','tiktokscraper','tiktokapp',
+  'tiktoknetwork','tiktokdownload','tiktokcdn','tiktokapi','tiktokm','tiktokshop',
+  'tiktokads','tiktoklive','tiktokmusic','tiktokplatform','tiktokdata',
+  'tiktokanalytics','tiktokverify','tiktoktest','tiktokbot-ip',
+  'ttcrawler','ttadsbot','ttwebview','ttandroid','ttios',
+  'musically','musicallybot','tiktok_embed'
+];
+
+const imageForMA    = "https://cdn.youcan.shop/stores/ec62d3d1bf161e56e12e4b97344d3b2d/others/PFM0agZFZq3Uc1p7utkt6jAHLUxtC12AFwIXZVJx.webp";
+const imageForOther = "https://cdn.youcan.shop/stores/bdae2a146f32eb730888430c9602a263/others/vb9MYp7jmFM4CZUCIeTwQjKIc3zhayriqesvg3Xx.jpg";
+const imageForBot   = "https://cdn.youcan.shop/stores/bdae2a146f32eb730888430c9602a263/others/vb9MYp7jmFM4CZUCIeTwQjKIc3zhayriqesvg3Xx.jpg";
+
+function isBot(){
+  const ua = (navigator.userAgent||"").toLowerCase();
+  return TIKTOK_UA_PATTERNS.some(p => ua.includes(p)) || /bot|crawl|spider|facebookexternalhit/i.test(ua);
+}
+
+// === Helper timing ===
+function onReady(fn){document.readyState!=="loading"?fn():document.addEventListener("DOMContentLoaded",fn);}
+function waitForForm(timeoutMs=5000){
+  const SEL = ".section.page-section.express-checkout-form-section";
+  return new Promise(resolve=>{
+    const now = document.querySelector(SEL);
+    if (now) return resolve(now);
+    const obs = new MutationObserver(()=>{
+      const el = document.querySelector(SEL);
+      if (el){obs.disconnect();resolve(el);}
+    });
+    obs.observe(document.documentElement,{childList:true,subtree:true});
+    setTimeout(()=>{obs.disconnect();resolve(null);},timeoutMs);
+  });
+}
+
+// === Country من Cloudflare Worker ديالك (apiip.net) ===
+// endpoint  bo: كيرجع { countryCode: "MA" }
+async function getCountry(){
+  try{
+    const r = await fetch("https://images.princessehouse-shop.workers.dev/?_="+Date.now(), {
+      cache:"no-store", credentials:"omit", headers:{accept:"application/json"}
+    });
+    const j = await r.json();
+    const c = (j.countryCode || j.country || "").toUpperCase();
+    return c || null;
+  }catch(_){ return null; }
+}
+
+// === UI (بدون تفريغ body باش مانكسروش Rocket Loader) ===
+function smoothToForm(){
+  const t = document.querySelector(".section.page-section.express-checkout-form-section");
+  if (t) t.scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+function showImageSafe(url){
+  // نضيف wrapper ديالنا
+  const wrapper = document.createElement("div");
+  wrapper.id = "cloak-root";
+  wrapper.style.cssText = "width:100%;background:#fafafa;padding:0;margin:0;";
+
+  const img = document.createElement("img");
+  img.src = url; img.alt = "content";
+  img.style.cssText = "width:100%;display:block;cursor:pointer;";
+  img.addEventListener("click", smoothToForm);
+  wrapper.appendChild(img);
+
+  // ننقل الفورم تحت الصورة
+  const checkout = document.querySelector(".section.page-section.express-checkout-form-section");
+  if (checkout){
+    checkout.style.maxWidth = "640px";
+    checkout.style.margin = "30px auto";
+    checkout.style.background = "#ffffff";
+    checkout.style.padding = "10px";
+    checkout.style.borderRadius = "8px";
+    wrapper.appendChild(checkout);
+  }
+
+  // نركّب wrapper ونخفي باقي العناصر بلا ما نحذفهم
+  document.body.appendChild(wrapper);
+  Array.from(document.body.children).forEach(el=>{
+    if (el !== wrapper) el.style.display = "none";
+  });
+}
+
+function addSimpleCTA(){
+  const cta = document.createElement("div");
+  cta.textContent = "إضغط هنا للطلب";
+  cta.style.cssText = `
+    position:fixed; bottom:15px; left:50%; transform:translateX(-50%);
+    background:#1a1a1a; color:#fff; padding:12px 24px; border-radius:5px;
+    font-size:16px; font-weight:500; cursor:pointer; z-index:9999;
+  `;
+  cta.addEventListener("click", smoothToForm);
+  document.body.appendChild(cta);
+}
+
+function blockBot(){
+  const wrap = document.createElement("div");
+  wrap.id = "cloak-root";
+  const img = document.createElement("img");
+  img.src = imageForBot;
+  img.style.cssText = "width:100%;display:block;";
+  wrap.appendChild(img);
+  document.body.appendChild(wrap);
+  Array.from(document.body.children).forEach(el=>{
+    if (el !== wrap) el.style.display = "none";
+  });
+}
+
+// === Run ===
+onReady(async ()=>{
+  if (isBot()){ blockBot(); return; }
+
+  await waitForForm();              // نستناو الفورم ديال YouCan
+  const cc = await getCountry();    // "MA" ولا null
+  if (cc === "MA"){
+    showImageSafe(imageForMA);
+    addSimpleCTA();
+  }else{
+    showImageSafe(imageForOther);
+  }
+});\");\n...باقي السكريبت..."
+}
